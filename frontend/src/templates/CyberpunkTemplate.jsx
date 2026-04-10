@@ -24,11 +24,15 @@ function CyberpunkTemplate({ data }) {
           </div>
           <div>
             <h1>{name || 'Neon Coder'}</h1>
-            <p className="username">@{username || 'username'}</p>
-            <p className="bio">{bio || 'Describe your hacker origin story.'}</p>
+            <p className="username" style={{ fontFamily: 'var(--font-mono)', color: '#94a3b8', fontSize: '0.82rem' }}>
+              @{username || 'username'}
+            </p>
+            <p className="bio" style={{ fontSize: '0.88rem', color: '#cbd5e1', marginTop: '0.25rem' }}>
+              {bio || 'Describe your hacker origin story.'}
+            </p>
             <div className="tag-row">
               <span className="badge">Open Source</span>
-              {isPro && <span className="badge pro">Pro</span>}
+              {isPro && <span className="badge pro">✦ Pro</span>}
             </div>
           </div>
         </div>
@@ -70,22 +74,22 @@ function CyberpunkTemplate({ data }) {
                   <div className="timeline-card">
                     <h3>{p.title}</h3>
                     <p>{p.description}</p>
-                    <div className="chips">
+                    <div className="chips" style={{ marginTop: '0.35rem' }}>
                       {p.techStack?.map((t) => (
-                        <span key={t} className="chip">
+                        <span key={t} className="stack-pill">
                           {t}
                         </span>
                       ))}
                     </div>
-                    <div className="project-links">
+                    <div className="project-links" style={{ marginTop: '0.35rem' }}>
                       {p.repoLink && (
                         <a href={p.repoLink} target="_blank" rel="noreferrer">
-                          Repo
+                          Repo ↗
                         </a>
                       )}
                       {p.liveLink && (
                         <a href={p.liveLink} target="_blank" rel="noreferrer">
-                          Live
+                          Live ↗
                         </a>
                       )}
                     </div>
@@ -107,7 +111,7 @@ function CyberpunkTemplate({ data }) {
             <div className="skills-grid">
               {skills.map((category) => (
                 <div key={category.category} className="skills-column">
-                  <h3>{category.category}</h3>
+                  <h3 style={{ color: '#a5b4fc' }}>{category.category}</h3>
                   <div className="chips">
                     {category.skills?.map((s) => (
                       <span key={s} className="stack-pill">
@@ -128,4 +132,3 @@ function CyberpunkTemplate({ data }) {
 }
 
 export default CyberpunkTemplate;
-

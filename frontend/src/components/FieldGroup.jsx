@@ -1,4 +1,4 @@
-function FieldGroup({ label, description, error, children }) {
+function FieldGroup({ label, description, error, success, children }) {
   return (
     <div className="field-group">
       <div className="field-header">
@@ -7,9 +7,9 @@ function FieldGroup({ label, description, error, children }) {
       </div>
       {children}
       {error && <p className="field-error">{error}</p>}
+      {success && <p className="field-success">{success}</p>}
     </div>
   );
 }
 
 export default FieldGroup;
-

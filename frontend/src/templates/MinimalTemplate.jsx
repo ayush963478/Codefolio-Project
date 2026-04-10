@@ -14,7 +14,9 @@ function MinimalTemplate({ data }) {
     <div className="template-minimal">
       <div className="template-minimal-header">
         {avatarUrl ? (
-          <img src={avatarUrl} alt={name} className="avatar" />
+          <div className="avatar">
+            <img src={avatarUrl} alt={name} />
+          </div>
         ) : (
           <div className="avatar placeholder">
             {name ? name.charAt(0).toUpperCase() : '?'}
@@ -25,7 +27,7 @@ function MinimalTemplate({ data }) {
           <p className="username">@{username || 'username'}</p>
           <p className="bio">{bio || 'Short developer bio goes here.'}</p>
           <div className="template-minimal-meta">
-            {isPro && <span className="badge pro">Pro</span>}
+            {isPro && <span className="badge pro">✦ Pro</span>}
           </div>
           <div className="social-row">
             {socialLinks.github && (
@@ -58,7 +60,7 @@ function MinimalTemplate({ data }) {
           {projects && projects.length > 0 ? (
             <ul className="project-list">
               {projects.map((p, idx) => (
-                <li key={idx} className="project-card">
+                <li key={idx} className="project-card" style={{ animationDelay: `${idx * 80}ms` }}>
                   <div className="project-header">
                     <h3>{p.title}</h3>
                     <div className="chips">
@@ -73,12 +75,12 @@ function MinimalTemplate({ data }) {
                   <div className="project-links">
                     {p.repoLink && (
                       <a href={p.repoLink} target="_blank" rel="noreferrer">
-                        Repo
+                        Repo ↗
                       </a>
                     )}
                     {p.liveLink && (
                       <a href={p.liveLink} target="_blank" rel="noreferrer">
-                        Live
+                        Live ↗
                       </a>
                     )}
                   </div>
@@ -120,4 +122,3 @@ function MinimalTemplate({ data }) {
 }
 
 export default MinimalTemplate;
-

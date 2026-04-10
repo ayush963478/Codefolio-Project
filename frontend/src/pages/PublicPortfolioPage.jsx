@@ -3,10 +3,16 @@ import { useParams } from 'react-router-dom';
 import api from '../lib/api.js';
 import MinimalTemplate from '../templates/MinimalTemplate.jsx';
 import CyberpunkTemplate from '../templates/CyberpunkTemplate.jsx';
+import EmeraldTemplate from '../templates/EmeraldTemplate.jsx';
+import StudioTemplate from '../templates/StudioTemplate.jsx';
+import MonoTemplate from '../templates/MonoTemplate.jsx';
 
 const templateMap = {
   minimal: MinimalTemplate,
   cyberpunk: CyberpunkTemplate,
+  emerald: EmeraldTemplate,
+  studio: StudioTemplate,
+  mono: MonoTemplate,
 };
 
 function useDocumentMeta({ title, description }) {
@@ -26,11 +32,38 @@ function useDocumentMeta({ title, description }) {
   }, [title, description]);
 }
 
+function PortfolioSkeleton() {
+  return (
+    <div className="layout-two-column">
+      <div className="card-surface">
+        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
+          <div className="skeleton skeleton-avatar" />
+          <div style={{ flex: 1 }}>
+            <div className="skeleton skeleton-heading" />
+            <div className="skeleton skeleton-line short" />
+            <div className="skeleton skeleton-line medium" />
+          </div>
+        </div>
+        <div className="skeleton skeleton-card" />
+        <div style={{ height: '0.75rem' }} />
+        <div className="skeleton skeleton-card" style={{ height: '80px' }} />
+      </div>
+      <div className="card-surface soft">
+        <div className="skeleton skeleton-heading" />
+        <div className="skeleton skeleton-line" />
+        <div style={{ height: '0.75rem' }} />
+        <div className="skeleton skeleton-card" style={{ height: '150px' }} />
+      </div>
+    </div>
+  );
+}
+
 function PublicPortfolioPage() {
   const { username } = useParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
   const [contactState, setContactState] = useState({
     submitting: false,
     success: '',
@@ -42,7 +75,7 @@ function PublicPortfolioPage() {
       try {
         const res = await api.get(`/portfolio/public/${username}`);
         setData(res.data);
-      } catch (_err) {
+      } catch {
         setError('Portfolio not found.');
       } finally {
         setLoading(false);
@@ -63,6 +96,17 @@ function PublicPortfolioPage() {
   const Template =
     templateMap[data?.templateId] || templateMap.minimal;
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* fallback: do nothing */
+    }
+  };
+
   const handleContact = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -79,7 +123,7 @@ function PublicPortfolioPage() {
       await api.post(`/contact/${username}`, payload);
       setContactState({
         submitting: false,
-        success: 'Message sent!',
+        success: 'Message sent! 🎉',
         error: '',
       });
       form.reset();
@@ -95,18 +139,17 @@ function PublicPortfolioPage() {
   };
 
   if (loading) {
-    return (
-      <div className="card-surface">
-        <p className="section-subtitle">Loading portfolio…</p>
-      </div>
-    );
+    return <PortfolioSkeleton />;
   }
 
   if (error) {
     return (
-      <div className="card-surface">
-        <h1 className="section-title">Not found</h1>
+      <div className="card-surface auth-card" style={{ textAlign: 'center' }}>
+        <h1 className="section-title">🔍 Not found</h1>
         <p className="section-subtitle">{error}</p>
+        <p className="muted">
+          This portfolio doesn't exist yet. Want to claim this username?
+        </p>
       </div>
     );
   }
@@ -114,10 +157,16 @@ function PublicPortfolioPage() {
   return (
     <div className="layout-two-column">
       <div className="card-surface">
+        <div className="public-portfolio-header">
+          <div />
+          <button type="button" className="share-btn" onClick={handleShare}>
+            {copied ? '✓ Copied!' : '🔗 Share'}
+          </button>
+        </div>
         <Template data={data} />
       </div>
       <div className="card-surface soft">
-        <h2 className="section-title">Contact</h2>
+        <h2 className="section-title">📬 Get in touch</h2>
         <p className="section-subtitle">
           Send a message directly to this developer without exposing their email.
         </p>
@@ -150,8 +199,9 @@ function PublicPortfolioPage() {
             type="submit"
             className="primary-btn"
             disabled={contactState.submitting}
+            style={{ width: '100%' }}
           >
-            {contactState.submitting ? 'Sending…' : 'Send message'}
+            {contactState.submitting ? 'Sending…' : 'Send message →'}
           </button>
         </form>
       </div>
@@ -160,4 +210,3 @@ function PublicPortfolioPage() {
 }
 
 export default PublicPortfolioPage;
-

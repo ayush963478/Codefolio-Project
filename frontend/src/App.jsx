@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import './App.css';
 import Navbar from './components/Navbar.jsx';
 import LandingPage from './pages/LandingPage.jsx';
@@ -8,9 +9,22 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import PublicPortfolioPage from './pages/PublicPortfolioPage.jsx';
 
 function App() {
+  const [theme, setTheme] = useState(
+    window.localStorage.getItem('codefolio_theme') || 'dark',
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    window.localStorage.setItem('codefolio_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
   return (
     <div className="app-root">
-      <Navbar />
+      <Navbar theme={theme} onToggleTheme={toggleTheme} />
       <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
