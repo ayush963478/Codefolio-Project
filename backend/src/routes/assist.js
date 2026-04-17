@@ -1,4 +1,5 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const nodemailer = require('nodemailer');
 const auth = require('../middleware/auth');
@@ -6,6 +7,25 @@ const User = require('../models/User');
 const Feedback = require('../models/Feedback');
 
 const router = express.Router();
+
+// Rate limiting for chat endpoint (30 requests per hour per authenticated user)
+const chatLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 30,
+  message: 'Too many chat requests. Please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => !req.user || !req.user.id, // Skip rate limiting if not authenticated
+});
+
+// Rate limiting for feedback endpoint (10 requests per hour per IP)
+const feedbackLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  message: 'Too many feedback submissions. Please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -88,7 +108,7 @@ function extractGeminiErrorMessage(err) {
   return 'Gemini is currently unavailable. Using fallback assistant.';
 }
 
-router.post('/chat', auth, async (req, res) => {
+router.post('/chat', auth, chatLimiter, async (req, res) => {
   try {
     const { message, context, history } = req.body || {};
     if (!message) {
@@ -163,7 +183,18 @@ router.post('/chat', auth, async (req, res) => {
   }
 });
 
-router.post('/feedback', async (req, res) => {
+// Email validation helper
+function isValidEmail(email) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return email && emailRegex.test(String(email).toLowerCase());
+}
+
+// Sanitize input to prevent header injection
+function sanitizeForEmail(str) {
+  return str.replace(/[\r\n]/g, ' ').replace(/\0/g, '').trim();
+}
+
+router.post('/feedback', feedbackLimiter, async (req, res) => {
   try {
     const { rating, comment, category, subject, message, context } = req.body || {};
     const normalizedCategory = category === 'support' ? 'support' : 'feedback';
@@ -171,6 +202,19 @@ router.post('/feedback', async (req, res) => {
 
     if (!normalizedMessage) {
       return res.status(400).json({ message: 'Message is required.' });
+    }
+
+    // Validate rating if provided
+    if (rating !== undefined && rating !== null) {
+      const ratingNum = Number(rating);
+      if (isNaN(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+        return res.status(400).json({ message: 'Rating must be between 1 and 5.' });
+      }
+    }
+
+    // Validate message length
+    if (normalizedMessage.length > 5000) {
+      return res.status(400).json({ message: 'Message is too long (max 5000 characters).' });
     }
 
     let currentUser = null;
@@ -198,6 +242,12 @@ router.post('/feedback', async (req, res) => {
 
     if (fromAddress) {
       try {
+        // Sanitize feedback fields for email
+        const sanitizedSubject = sanitizeForEmail(feedback.subject);
+        const sanitizedUsername = sanitizeForEmail(feedback.username || 'Unknown');
+        const sanitizedEmail = sanitizeForEmail(feedback.email || 'Unknown');
+        const sanitizedMessage = feedback.message.replace(/\0/g, '').trim();
+
         await transporter.sendMail({
           from: `"CodeFolio Feedback" <${fromAddress}>`,
           to: toAddress,
@@ -205,17 +255,18 @@ router.post('/feedback', async (req, res) => {
           text:
             `New feedback received.\n\n` +
             `Category: ${feedback.category}\n` +
-            `Subject: ${feedback.subject || 'No subject'}\n` +
-            `User: ${feedback.username || 'Unknown'}\n` +
-            `Email: ${feedback.email || 'Unknown'}\n` +
+            `Subject: ${sanitizedSubject || 'No subject'}\n` +
+            `User: ${sanitizedUsername}\n` +
+            `Email: ${sanitizedEmail}\n` +
             `Rating: ${feedback.rating || 'Not provided'}\n` +
-            `Message:\n${feedback.message || '(No message)'}\n\n` +
+            `Message:\n${sanitizedMessage || '(No message)'}\n\n` +
             `Feedback ID: ${feedback._id}\n` +
             `Created At: ${feedback.createdAt.toISOString()}`,
+          replyTo: feedback.email || undefined,
         });
         emailSent = true;
       } catch (mailErr) {
-        console.error('Feedback email send failed', mailErr);
+        console.error('Feedback email send failed', mailErr.message);
       }
     } else {
       console.warn('Feedback email skipped: SMTP_FROM/SMTP_USER missing');
@@ -229,7 +280,7 @@ router.post('/feedback', async (req, res) => {
     res.json({
       message: responseMessage,
       saved: true,
-      emailSent,
+      emailSent
     });
   } catch (err) {
     console.error('Feedback error', err);

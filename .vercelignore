@@ -1,0 +1,19 @@
+node_modules
+backend/node_modules
+frontend/node_modules
+.git
+.env.local
+.env*.local
+*.md
+# Ignore all dotenv files except the necessary ones
+.env.production.local
+.env.development.local
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+# OS
+.DS_Store
+Thumbs.db
+.env

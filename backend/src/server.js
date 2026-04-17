@@ -20,14 +20,29 @@ if (process.env.CLIENT_ORIGIN) {
 // Common Vite ports (when one is taken, Vite picks the next)
 allowedOrigins.push(
   'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:5174',
-  'http://127.0.0.1:5175',
 );
 
 const isDev = process.env.NODE_ENV !== 'production';
+
+// Validate critical environment variables at startup
+function validateEnvVars() {
+  const criticalVars = ['JWT_SECRET', 'GEMINI_API_KEY'];
+  const missing = criticalVars.filter(v => !process.env[v]);
+  if (missing.length > 0 && process.env.NODE_ENV === 'production') {
+    console.error('FATAL: Missing critical environment variables:', missing.join(', '));
+    process.exit(1);
+  }
+  if (missing.length > 0) {
+    console.warn('WARNING: Missing env vars:', missing.join(', '), '(continuing in dev mode)');
+  }
+}
+validateEnvVars();
+
+// Validate NODE_ENV
+const validNodeEnvs = ['development', 'production', 'test'];
+if (process.env.NODE_ENV && !validNodeEnvs.includes(process.env.NODE_ENV)) {
+  console.warn('WARNING: NODE_ENV should be one of:', validNodeEnvs.join(', '));
+}
 
 function isLocalDevOrigin(origin) {
   try {
@@ -68,7 +83,11 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/codefolio'
 
 async function startServer() {
   try {
-    await mongoose.connect(MONGO_URI);
+    // Connect to MongoDB with timeout
+    await mongoose.connect(MONGO_URI, {
+      connectTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 5000,
+    });
     console.log('Connected to MongoDB');
   } catch (err) {
     console.error('MongoDB connection error', err);
